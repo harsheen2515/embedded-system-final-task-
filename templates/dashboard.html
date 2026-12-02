@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Emergency Control Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#e5eaf3;font-family:Arial,sans-serif}header{background:#111b2e;padding:20px 26px;border-bottom:1px solid #26334b;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{margin:0;font-size:23px}header p{margin:6px 0;color:#92a3bd;font-size:13px}.live{color:#4ade80;font-weight:bold}.container{max-width:1500px;margin:auto;padding:20px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#151f33;border:1px solid #263650;border-radius:12px;padding:16px}.card h3{font-size:12px;color:#9eb1cc;margin:0 0 8px}.big{font-size:26px;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.monitor{border-top:3px solid #64748b}.monitor.critical{border-top-color:#ef4444}.monitor.warning{border-top-color:#f59e0b}
+.monitor.safe{border:1px solid #166534;border-top:4px solid #22c55e;background:rgba(34,197,94,.06)}
+.monitor.not-safe{border:1px solid #991b1b;border-top:4px solid #ef4444;background:rgba(239,68,68,.12);box-shadow:0 0 12px rgba(239,68,68,.15)}
+.monitor.offline{border:1px solid #475569;border-top:4px solid #94a3b8;background:rgba(148,163,184,.06)}
+.monitor h2{margin:0 0 10px;font-size:19px}.subtitle{font-size:12px;color:#9eb1cc;margin-bottom:10px}.badge{display:inline-block;border-radius:18px;padding:4px 9px;font-size:11px;font-weight:bold;background:#263650;margin:2px}.NORMAL,.ONLINE{color:#4ade80}.WARNING{color:#fbbf24}.CRITICAL,.OFFLINE{color:#f87171}.WAITING{color:#94a3b8}.values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.value{background:#0d1728;padding:11px;border-radius:8px;min-height:66px}.value small{display:block;color:#92a3bd;margin-bottom:6px;font-size:11px}.value strong{font-size:18px}.message{margin-top:10px;background:#0d1728;padding:11px;border-radius:8px;color:#a9bad3;font-size:13px}.section{margin-top:25px;overflow-x:auto}.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.chart-card{background:#151f33;border:1px solid #263650;border-radius:12px;padding:14px;min-height:245px}.chart-card h3{margin:0 0 4px;font-size:15px}.chart-card p{color:#93a4bf;font-size:12px;margin:0 0 10px}.chart{width:100%;height:175px;overflow:visible}.chart text{fill:#91a4c0;font-size:10px}.chart .gridline{stroke:#283750;stroke-width:1}.chart .line{fill:none;stroke:#60a5fa;stroke-width:2.5}.chart .line2{fill:none;stroke:#34d399;stroke-width:2.5}.chart .area{fill:#60a5fa;opacity:.12}.empty{color:#9eb1cc;text-align:center;padding:35px 8px;font-size:13px}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#b5c4da;margin-top:6px}.legend span:before{content:'●';margin-right:5px;color:#60a5fa}.legend .green:before{color:#34d399}table{width:100%;border-collapse:collapse;background:#151f33;min-width:650px}th,td{padding:11px;text-align:left;border-bottom:1px solid #263650}th{color:#94a3bd;font-size:12px}button{background:#334760;color:white;border:0;padding:8px 11px;border-radius:6px;cursor:pointer}.logs{max-height:280px;overflow:auto;font-size:13px}.logrow{padding:8px;border-bottom:1px solid #263650}footer{text-align:center;color:#64748b;padding:20px}@media(max-width:850px){.summary{grid-template-columns:repeat(2,1fr)}.cards,.charts{grid-template-columns:1fr}}@media(max-width:480px){.container{padding:12px}.summary{gap:8px}.big{font-size:22px}}
+</style></head><body>
+<header><div><h1>🚨 Smart Emergency Control Center</h1><p>Fire · Flood · SOS · Earthquake · Occupancy</p></div><div class="live">● LIVE MONITORING</div></header>
+<div class="container"><div class="summary"><div class="card"><h3>MONITORING FUNCTIONS</h3><div class="big">5</div></div><div class="card"><h3>ONLINE HARDWARE UNITS</h3><div class="big NORMAL" id="online">0 / 4</div></div><div class="card"><h3>ACTIVE EMERGENCIES</h3><div class="big CRITICAL" id="critical">0</div></div><div class="card"><h3>PEOPLE INSIDE</h3><div class="big" id="people">0</div></div></div>
+
+<div class="section">
+<h2>🌦️ Live Weather Conditions</h2>
+<div class="summary" id="weatherGrid">
+<div class="card"><h3>LOCATION</h3><div class="big" id="weatherLocation">Loading...</div></div>
+<div class="card"><h3>TEMPERATURE</h3><div class="big" id="weatherTemp">-- °C</div></div>
+<div class="card"><h3>CONDITION</h3><div class="big" id="weatherCondition">Loading...</div></div>
+<div class="card"><h3>HUMIDITY</h3><div class="big" id="weatherHumidity">-- %</div></div>
+<div class="card"><h3>WIND SPEED</h3><div class="big" id="weatherWind">-- km/h</div></div>
+</div>
+<p id="weatherUpdated" style="color:#93a4bf;font-size:12px">Weather data loading...</p>
+<div id="weatherCriticalAlert" style="display:none;background:#7f1d1d;color:white;padding:12px;border-radius:8px;font-weight:bold;margin:10px 0;">⚠️ CRITICAL WEATHER WARNING</div>
+</div>
+<div class="cards" id="cards"></div>
+<div class="section"><h2>📈 Live Sensor Analytics & History</h2><p style="color:#93a4bf;font-size:13px">Charts use recorded sensor packets. If a sensor is offline, its chart will show a waiting state.</p><div class="charts">
+<div class="chart-card"><h3>Room A · Temperature</h3><p>Temperature readings over recent packets</p><div id="temperatureChart" class="chart"></div></div>
+<div class="chart-card"><h3>Room A · Smoke</h3><p>Smoke sensor history</p><div id="smokeChart" class="chart"></div></div>
+<div class="chart-card"><h3>Room B · Water Level</h3><p>Water sensor history</p><div id="waterChart" class="chart"></div></div>
+<div class="chart-card"><h3>Room C · Vibration</h3><p>Vibration intensity history</p><div id="vibrationChart" class="chart"></div></div>
+<div class="chart-card"><h3>Room D · Occupancy</h3><p>People inside history</p><div id="occupancyChart" class="chart"></div></div>
+<div class="chart-card"><h3>Room D · Entry vs Exit</h3><p>Cumulative entry and exit counts</p><div id="entryExitChart" class="chart"></div><div class="legend"><span>Entry</span><span class="green">Exit</span></div></div>
+</div></div>
+
+<div class="section" id="maintenanceCenter">
+<h2>🛠️ Fault & Maintenance Center</h2>
+<div style="margin:12px 0"><button onclick="loadMaintenance()" style="padding:10px;cursor:pointer">↻ Refresh Tickets</button></div>
+<div id="maintenanceTickets"><div class="empty">Loading maintenance tickets...</div></div>
+</div>
+
+
+<div class="section" id="systemActivity">
+<h2>📡 System Activity & Email Status</h2>
+<div class="summary" style="margin-top:12px">
+<div class="card"><h3>ACTIVE INCIDENTS</h3><div class="big" id="activityIncidents">--</div></div>
+<div class="card"><h3>LAST SYSTEM EVENT</h3><div id="activityLastEvent">Loading...</div></div>
+<div class="card"><h3>TECHNICIAN EMAIL</h3><div class="big WARNING" id="activityEmail">NOT CONFIGURED</div></div>
+<div class="card"><h3>LAST UPDATE</h3><div id="activityUpdated">--</div></div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>LATEST SENSOR VALUES</h3>
+<div id="activitySensors">Loading sensor values...</div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3>RECENT SYSTEM ACTIVITY</h3>
+<div class="logs" id="activityEvents">Loading events...</div>
+</div>
+</div>
+<div class="section"><h2>🚨 Emergency Event Timeline</h2><table><thead><tr><th>Monitoring Function</th><th>Incident</th><th>Priority</th><th>Time</th><th>Action</th></tr></thead><tbody id="incidents"></tbody></table></div>
+<div class="section">
+<h2>📋 Event & Fault History</h2>
+<p style="color:#93a4bf;font-size:13px">Live system events, room faults, communication failures and recovery records.</p>
+<div class="card">
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+<strong>Event Filter:</strong>
+<select id="logFilter" onchange="renderLogs()" style="background:#0d1728;color:#e5eaf3;padding:9px;border:1px solid #263650;border-radius:7px">
+<option value="ALL">All Events</option>
+<option value="ERROR">Errors / Faults</option>
+<option value="WARNING">Warnings</option>
+<option value="RECOVERY">Recovery Events</option>
+<option value="INFO">Information</option>
+</select>
+<span id="logCount" style="color:#93a4bf;font-size:12px">0 events</span>
+<button onclick="refresh()">↻ Refresh Now</button>
+</div>
+<div class="logs" id="logs">Waiting for system events...</div>
+</div>
+</div></div><footer>Smart Emergency Monitoring System · Raspberry Pi Central Controller</footer>
+<script>
+const specs=[
+{room:"ROOM_B",title:"🌊 Flood Detection",desc:"Water level monitoring and flood protection",fields:[["Water Reading","water",""],["Flood Status","flood","bool"],["Flood Relay","pump","bool"],["Flood Buzzer","flood_buzzer","bool"],["Water Sensor Fault","sensor_fault","bool"]]},
+{room:"ROOM_B",title:"🆘 SOS Emergency",desc:"Manual emergency alert system",fields:[["SOS Status","sos","bool"],["SOS Buzzer","sos_buzzer","bool"],["Flood Status (context)","flood","bool"]]},
+{room:"ROOM_C",title:"🌎 Earthquake Detection",desc:"Vibration monitoring and earthquake alerts",fields:[["Vibration","vibration",""],["Earthquake Alert","earthquake","bool"],["Sensor Fault","sensor_fault","bool"],["Board Status","status",""]]},
+{room:"ROOM_D",title:"👥 Occupancy Monitoring",desc:"People inside, entry and exit monitoring",fields:[["People Inside","people_inside",""],["Room Occupied","occupied","bool"],["Entry Count","entry_count",""],["Exit Count","exit_count",""],["Entry Sensor Fault","entry_sensor_fault","bool"],["Exit Sensor Fault","exit_sensor_fault","bool"]]},
+{room:"ROOM_A",title:"🔥 Fire Detection",desc:"Fire, smoke and temperature monitoring",fields:[["Temperature","temperature"," °C"],["Smoke Level","smoke",""],["Flame","fire","bool"],["Pump","pump","bool"],["Buzzer","buzzer","bool"],["Sensor Fault","sensor_fault","bool"]]}
+];
+function esc(x){return String(x??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(v,k){if(v===undefined||v===null||v==="")return "--";if(k==="bool")return(v===true||v===1||String(v).toLowerCase()==="true"||String(v)==="1")?"ACTIVE":"CLEAR";return esc(v);}
+function card(sp,d,conn){
+if(conn==="WAITING"||conn==="OFFLINE")d={};
+const truth=v=>v===true||v===1||String(v).toLowerCase()==="true"||String(v)==="1"||String(v).toLowerCase()==="active";
+const p=String(d?.priority||"NORMAL").toUpperCase();
+const fault=sp.fields.some(([label,key])=>key.toLowerCase().includes("fault")&&truth(d?.[key]));
+const reliable=(conn==="ONLINE"&&!fault);
+const reliability=reliable?"RELIABLE":"UNRELIABLE";
+const reliabilityColor=reliable?"#4ade80":"#fbbf24";
+const signals=sp.fields.filter(([label,key])=>["fire","flood","sos","earthquake"].includes(key.toLowerCase())).map(([label,key])=>key);
+const active=signals.some(key=>truth(d?.[key]));
+let health,statusClass,hc,message;
+if(conn==="OFFLINE"||conn==="WAITING"){
+health="OFFLINE";statusClass="offline";hc="#94a3b8";message="Monitoring unavailable — safety cannot be verified";
+}else if(fault||active||p==="CRITICAL"){
+health="NOT SAFE";statusClass="not-safe";hc="#f87171";message=d?.emergency_message||"Emergency or sensor fault detected — immediate attention required";
+}else if(p==="WARNING"){
+health="WARNING";statusClass="warning";hc="#fbbf24";message=d?.emergency_message||"Warning condition detected — check this room";
+}else{
+health="SAFE";statusClass="safe";hc="#4ade80";message=d?.emergency_message||"No active faults detected — monitoring operational";
+}
+const content=sp.fields.map(([label,key,kind])=>`<div class="value"><small>${esc(label)}</small><strong>${fmt(d?.[key],kind)}</strong></div>`).join("");
+return `<div class="card monitor ${p.toLowerCase()} ${statusClass}"><h2>${sp.title}</h2><div class="subtitle">${sp.desc}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="badge ${esc(conn)}">${esc(conn)}</span><span class="badge" style="color:${reliabilityColor};border:1px solid ${reliabilityColor};font-weight:bold">${reliability}</span><span class="badge ${p}">${p}</span><span class="badge" style="color:${hc};border:1px solid ${hc};font-weight:bold">● ${health}</span></div><div class="values">${content}</div><div class="message">${esc(message)}</div></div>`;
+}
+function parsePacket(row){let packet={...row};try{if(row.raw_data){const raw=JSON.parse(row.raw_data);if(raw&&typeof raw==="object")packet={...packet,...raw};}}catch{}return packet;}
+function svgChart(elId,rows,key,key2=null){const el=document.getElementById(elId);const pts=rows.map(r=>parsePacket(r)).filter(r=>r[key]!==null&&r[key]!==undefined&&r[key]!==""&&Number.isFinite(Number(r[key])));if(!pts.length){el.innerHTML='<div class="empty">Waiting for recorded sensor data…</div>';return;}const w=600,h=175,pad=36,vals=pts.map(r=>Number(r[key]));if(key2)pts.forEach(r=>{if(r[key2]!==undefined&&r[key2]!==null)vals.push(Number(r[key2]));});let min=Math.min(...vals),max=Math.max(...vals);if(min===max){min-=1;max+=1;}const x=i=>pad+(i/(Math.max(pts.length-1,1)))*(w-pad*2),y=v=>h-pad-((v-min)/(max-min))*(h-pad*2);const line=field=>pts.map((r,i)=>r[field]===undefined||r[field]===null?null:`${x(i)},${y(Number(r[field]))}`).filter(Boolean).join(" ");let s=`<svg viewBox="0 0 ${w} ${h}" class="chart" preserveAspectRatio="none"><line class="gridline" x1="${pad}" y1="${pad}" x2="${w-pad}" y2="${pad}"/><line class="gridline" x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}"/><line class="gridline" x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}"/><text x="2" y="${pad+4}">${max.toFixed(1)}</text><text x="2" y="${h-pad+4}">${min.toFixed(1)}</text><polyline class="line" points="${line(key)}"/>`;if(key2)s+=`<polyline class="line2" points="${line(key2)}"/>`;s+=`</svg>`;el.innerHTML=s;}
+
+function renderLogs(){
+    const box=document.getElementById("logs");
+    const filter=document.getElementById("logFilter")?.value||"ALL";
+    const entries=window.systemLogData||[];
+    const filtered=entries.filter(x=>{
+        const level=String(x.level||"INFO").toUpperCase();
+        const msg=String(x.message||"").toUpperCase();
+        if(filter==="RECOVERY")return msg.includes("RECOVERY")||msg.includes("ALL CLEAR");
+        if(filter==="ERROR")return level==="ERROR"||msg.includes("FAULT");
+        if(filter==="WARNING")return level==="WARNING"||level==="WARN";
+        if(filter==="INFO")return level==="INFO";
+        return true;
+    });
+    document.getElementById("logCount").textContent=filtered.length+" events";
+    if(!filtered.length){box.innerHTML='<div class="empty">No matching events recorded.</div>';return;}
+    box.innerHTML=filtered.slice(0,100).map(x=>{
+        const level=String(x.level||"INFO").toUpperCase();
+        const msg=String(x.message||"");
+        const recovery=msg.toUpperCase().includes("RECOVERY")||msg.toUpperCase().includes("ALL CLEAR");
+        const color=recovery?"#4ade80":level==="ERROR"?"#f87171":level==="WARNING"||level==="WARN"?"#fbbf24":"#60a5fa";
+        return `<div class="logrow" style="border-left:3px solid ${color};padding:10px;margin-bottom:4px;background:#0d1728;border-radius:5px">
+        <strong style="color:${color}">${recovery?"RECOVERY":level}</strong> · ${esc(msg)}
+        <div style="color:#8294b0;font-size:11px;margin-top:4px">${esc(x.created_at||"Timestamp unavailable")}</div></div>`;
+    }).join("");
+}
+
+async function loadWeather(){
+    const ids=["weatherLocation","weatherTemp","weatherCondition","weatherHumidity","weatherWind","weatherUpdated"];
+    try{
+        let lat=30.4830, lon=76.5920, locationName="Rajpura";
+        if(navigator.geolocation){
+            try{
+                const pos=await new Promise((resolve,reject)=>
+                    navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:4000})
+                );
+                lat=pos.coords.latitude;
+                lon=pos.coords.longitude;
+                locationName="Your Location";
+                try{
+                    const locRes=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                    const loc=await locRes.json();
+                    locationName=loc.city||loc.locality||loc.principalSubdivision||"Your Location";
+                }catch(e){}
+            }catch(e){}
+        }
+        const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`;
+        const response=await fetch(url);
+        if(!response.ok) throw new Error("Weather API unavailable");
+        const data=await response.json();
+        const c=data.current;
+        const codes={
+            0:"Clear Sky",1:"Mainly Clear",2:"Partly Cloudy",3:"Overcast",
+            45:"Fog",48:"Foggy",51:"Light Drizzle",53:"Drizzle",55:"Heavy Drizzle",
+            61:"Light Rain",63:"Rain",65:"Heavy Rain",71:"Light Snow",73:"Snow",
+            75:"Heavy Snow",80:"Rain Showers",81:"Showers",82:"Heavy Showers",
+            95:"Thunderstorm",96:"Thunderstorm/Hail",99:"Severe Thunderstorm"
+        };
+        document.getElementById("weatherLocation").textContent=locationName;
+        document.getElementById("weatherTemp").textContent=c.temperature_2m+" °C";
+        document.getElementById("weatherCondition").textContent=codes[c.weather_code]||"Current Conditions";
+        document.getElementById("weatherHumidity").textContent=c.relative_humidity_2m+" %";
+        document.getElementById("weatherWind").textContent=c.wind_speed_10m+" km/h";
+        const weatherAlert=document.getElementById("weatherCriticalAlert");
+        const reasons=[];
+        if(Number(c.temperature_2m)>=45) reasons.push("EXTREME TEMPERATURE (45°C+)");
+        if(Number(c.wind_speed_10m)>=60) reasons.push("DANGEROUS WIND (60 km/h+)");
+        if([95,96,99].includes(Number(c.weather_code))) reasons.push("SEVERE THUNDERSTORM");
+        if([65,82].includes(Number(c.weather_code))) reasons.push("HEAVY RAIN");
+        if(reasons.length){
+            weatherAlert.style.display="block";
+            weatherAlert.textContent="⚠️ CRITICAL WEATHER WARNING: "+reasons.join(" | ");
+        }else{
+            weatherAlert.style.display="none";
+            weatherAlert.textContent="";
+        }
+
+        document.getElementById("weatherUpdated").textContent="Last updated: "+new Date().toLocaleTimeString()+" · Source: Open-Meteo";
+    }catch(err){
+        const weatherAlert=document.getElementById("weatherCriticalAlert");
+        weatherAlert.style.display="none";
+        weatherAlert.textContent="";
+        document.getElementById("weatherUpdated").textContent="Weather unavailable · Check internet connection";
+    }
+}
+loadWeather();
+setInterval(loadWeather,300000);
+
+
+
+async function loadSystemActivity(){
+    try{
+        const [liveRes, incidentRes, logRes] = await Promise.all([
+            fetch("/api/live"), fetch("/api/incidents"), fetch("/api/logs")
+        ]);
+        if(!liveRes.ok || !incidentRes.ok || !logRes.ok) throw new Error("Activity API unavailable");
+        const [rooms, incidents, logs] = await Promise.all([
+            liveRes.json(), incidentRes.json(), logRes.json()
+        ]);
+
+        const active = incidents.filter(x => !Number(x.resolved));
+        document.getElementById("activityIncidents").textContent = active.length;
+
+        const latestLog = logs[0];
+        document.getElementById("activityLastEvent").textContent =
+            latestLog ? `${latestLog.level || "INFO"} · ${latestLog.message || latestLog.event || "System event"}` : "No events recorded";
+
+        const sensorFields = ["temperature","smoke","water","vibration","people_inside","entry_count","exit_count"];
+        document.getElementById("activitySensors").innerHTML = rooms.map(r => {
+            const vals = sensorFields.filter(k => r[k] !== undefined && r[k] !== null && r[k] !== "")
+                .map(k => `<span style="display:inline-block;margin:4px 8px 4px 0">${esc(k.replaceAll("_"," "))}: <strong>${esc(r[k])}</strong></span>`).join("");
+            return `<div class="logrow"><strong>${esc(r.room || "ROOM")}</strong> · ${esc(r.status || "Reading received")}<br>${vals || "No numeric readings available"}</div>`;
+        }).join("") || "No sensor data available";
+
+        document.getElementById("activityEvents").innerHTML = logs.slice(0,8).map(x =>
+            `<div class="logrow">${esc(x.created_at || x.timestamp || "")} · <strong>${esc(x.level || "INFO")}</strong> · ${esc(x.message || x.event || "")}</div>`
+        ).join("") || "No recent events";
+
+        document.getElementById("activityUpdated").textContent = new Date().toLocaleTimeString();
+    }catch(e){
+        document.getElementById("activityLastEvent").textContent = "Unable to load";
+        document.getElementById("activitySensors").textContent = "System data temporarily unavailable";
+        document.getElementById("activityEvents").textContent = "Unable to load recent events";
+        console.error("System activity error", e);
+    }
+}
+
+async function loadMaintenance(){
+    const box=document.getElementById("maintenanceTickets");
+    if(!box)return;
+    try{
+        const res=await fetch("/api/maintenance");
+        if(!res.ok)throw new Error("Maintenance API error");
+        const records=await res.json();
+        if(!records.length){box.innerHTML="<div class='empty'>No maintenance tickets yet.</div>";return;}
+        box.innerHTML=records.map(m=>`
+        <div style="background:#0d1728;border:1px solid #334155;border-radius:8px;padding:12px;margin:10px 0">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between">
+        <strong>#${Number(m.id)} · ${esc(m.room)} · ${esc(m.fault_type)}</strong>
+        <span>${esc(m.priority)} · ${esc(m.status)}</span></div>
+        <div style="font-size:12px;color:#94a3b8;margin:5px 0">${esc(m.created_at||"")}${m.incident_message?" · "+esc(m.incident_message):""}</div>
+        </div>`).join("");
+    }catch(e){
+        box.innerHTML="<div class='empty'>Unable to load maintenance tickets.</div>";
+        console.error("Maintenance load error",e);
+    }
+}
+
+loadMaintenance();
+
+async function saveMaintenance(id){
+    const payload={
+        technician:document.getElementById(`mt_${id}_tech`).value,
+        status:document.getElementById(`mt_${id}_status`).value,
+        notes:document.getElementById(`mt_${id}_notes`).value,
+        resolution:document.getElementById(`mt_${id}_resolution`).value
+    };
+    try{
+        const res=await fetch(`/api/maintenance/${id}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const data=await res.json();
+        if(!res.ok){alert(data.error||"Update failed");return;}
+        await loadMaintenance();
+    }catch(e){alert("Unable to save maintenance ticket.");}
+}
+loadMaintenance();
+loadSystemActivity();
+setInterval(loadMaintenance,10000);
+setInterval(loadSystemActivity,10000);
+
+async function refresh(){try{const [l,s,i,g,h]=await Promise.all([fetch("/api/live"),fetch("/api/rooms/status"),fetch("/api/incidents"),fetch("/api/logs"),fetch("/api/history")]);const live=await l.json(),status=await s.json(),incidents=await i.json(),logs=await g.json(),history=await h.json();document.getElementById("online").textContent=Object.values(status).filter(x=>x.connection==="ONLINE").length+" / 4";const rm={};live.forEach(x=>rm[x.room||x.board]=x);const active=specs.filter(sp=>{const d=rm[sp.room];if(!d)return false;if(sp.room==="ROOM_B"&&sp.title.includes("Flood"))return!!d.flood;if(sp.room==="ROOM_B"&&sp.title.includes("SOS"))return!!d.sos;return d.priority==="CRITICAL";}).length;document.getElementById("critical").textContent=active;document.getElementById("people").textContent=rm.ROOM_D?.people_inside??0;document.getElementById("cards").innerHTML=specs.map(sp=>card(sp,rm[sp.room]||{},status[sp.room]?.connection||"WAITING")).join("");document.getElementById("incidents").innerHTML=incidents.map(x=>`<tr><td>${esc(x.room)}</td><td>${esc(x.message||x.incident_type)}</td><td class="${esc(x.priority)}">${esc(x.priority)}</td><td>${esc(x.created_at||"--")}</td><td>${x.resolved?"RESOLVED":`<button onclick="resolveIncident(${Number(x.id)})">Resolve</button>`}</td></tr>`).join("")||"<tr><td colspan='5'>No incidents</td></tr>";window.systemLogData=logs;renderLogs();const rows=history.slice().reverse();svgChart("temperatureChart",rows.filter(r=>r.room==="ROOM_A"),"temperature");svgChart("smokeChart",rows.filter(r=>r.room==="ROOM_A"),"smoke");svgChart("waterChart",rows.filter(r=>r.room==="ROOM_B"),"water");svgChart("vibrationChart",rows.filter(r=>r.room==="ROOM_C"),"vibration");svgChart("occupancyChart",rows.filter(r=>r.room==="ROOM_D"),"people_inside");svgChart("entryExitChart",rows.filter(r=>r.room==="ROOM_D"),"entry_count","exit_count");}catch(err){console.error("Refresh error",err);}}
+async function resolveIncident(id){await fetch(`/api/incidents/resolve/${id}`,{method:"POST"});refresh();}refresh();setInterval(refresh,2000);
+</script></body></html>
