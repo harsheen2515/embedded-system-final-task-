@@ -52,4 +52,4 @@ The system uses Arduino Uno and Arduino Nano 33 IoT devices to collect sensor da
 ## Note
 Hardware-specific settings, serial ports, network configuration and email credentials must be configured for the target device before running the system.
 
-This repository contains the Raspberry Pi backend and dashboard source code. Arduino sketches and circuit diagrams will be added separately.
+
